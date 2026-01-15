@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4CAF50">
+    <title>Odvoz Odpadu NR</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 600px; margin: 0 auto; }
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .header h1 { color: #4CAF50; font-size: 2em; margin-bottom: 10px; }
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .card h2 { font-size: 1.3em; margin-bottom: 15px; color: #333; }
+        select {
+            width: 100%;
+            padding: 15px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 15px center;
+        }
+        select:focus { outline: none; border-color: #4CAF50; }
+        .street-container { display: none; margin-top: 20px; }
+        .street-container.show { display: block; }
+        .schedule-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            border-left: 4px solid #9e9e9e;
+            background: #f5f5f5;
+        }
+        .schedule-item.today { background: #ffebee; border-left-color: #f44336; }
+        .schedule-item.soon { background: #fff3e0; border-left-color: #ff9800; }
+        .waste-type { font-size: 1.2em; font-weight: bold; margin-bottom: 5px; }
+        .date-info { color: #666; }
+        .badge {
+            display: inline-block;
+            margin-top: 5px;
+            padding: 4px 10px;
+            background: #4CAF50;
+            color: white;
+            border-radius: 15px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+        .badge.urgent { background: #f44336; }
+        .empty { text-align: center; padding: 40px; color: #999; }
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .header h1 { font-size: 1.5em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🗑️ Odvoz Odpadu NR</h1>
+            <p>Harmonogram pre mesto Nitra</p>
+        </div>
+        <div class="card">
+            <h2>Mestská časť</h2>
+            <select id="district" onchange="selectDistrict()">
+                <option value="">-- Vyberte mestskú časť --</option>
+                <option value="Kalvária-Staré mesto">Kalvária-Staré mesto</option>
+                <option value="Janíkovce">Janíkovce</option>
+                <option value="Chrenová">Chrenová</option>
+                <option value="Dražovce-Prameň">Dražovce-Prameň</option>
+                <option value="Zobor 1">Zobor 1</option>
+                <option value="Zobor 2">Zobor 2</option>
+                <option value="Zobor 3">Zobor 3</option>
+                <option value="Zobor 4">Zobor 4</option>
+                <option value="Klokočina-Mlynárce-Kynek">Klokočina-Mlynárce-Kynek</option>
+                <option value="Dolný Čermáň-Šúdol">Dolný Čermáň-Šúdol</option>
+                <option value="Horné Krškany-Horný Čermáň">Horné Krškany-Horný Čermáň</option>
+                <option value="Dolné Krškany">Dolné Krškany</option>
+                <option value="Párovské Háje">Párovské Háje</option>
+            </select>
+            <div class="street-container" id="streetContainer">
+                <h2>Ulica</h2>
+                <select id="street" onchange="selectStreet()">
+                    <option value="">-- Vyberte ulicu --</option>
+                </select>
+            </div>
+        </div>
+        <div id="schedule"></div>
+    </div>
+    <script>
+const schedule = {
+    plastic: {
+        "Kalvária-Staré mesto": ["2025-04-22","2025-05-19","2025-06-16","2025-07-14","2025-08-11","2025-09-08","2025-10-06","2025-11-03","2025-12-01","2025-12-29","2026-01-26","2026-02-23","2026-03-23"],
+        "Janíkovce": ["2025-04-28","2025-05-26","2025-06-23","2025-07-21","2025-08-18","2025-09-15","2025-10-13","2025-11-10","2025-12-08","2026-01-05","2026-02-02","2026-03-02","2026-03-30"],
+        "Chrenová": ["2025-04-08","2025-05-06","2025-06-03","2025-07-01","2025-07-29","2025-08-26","2025-09-23","2025-10-21","2025-11-18","2025-12-16","2026-01-13","2026-02-10","2026-03-10"],
+        "Dražovce-Prameň": ["2025-04-15","2025-05-13","2025-06-10","2025-07-08","2025-08-05","2025-09-02","2025-09-30","2025-10-28","2025-11-25","2025-12-23","2026-01-20","2026-02-17","2026-03-17"],
+        "Zobor 1": ["2025-04-24","2025-05-21","2025-06-18","2025-07-16","2025-08-13","2025-09-10","2025-10-08","2025-11-05","2025-12-03","2025-12-31","2026-01-28","2026-02-25","2026-03-25"],
+        "Zobor 2": ["2025-04-02","2025-04-30","2025-05-28","2025-06-25","2025-07-23","2025-08-20","2025-09-17","2025-10-15","2025-11-12","2025-12-10","2026-01-07","2026-02-04","2026-03-04"],
+        "Zobor 3": ["2025-04-25","2025-05-22","2025-06-19","2025-07-17","2025-08-14","2025-09-11","2025-10-09","2025-11-06","2025-12-04","2026-01-02","2026-01-29","2026-02-26","2026-03-26"],
+        "Zobor 4": ["2025-04-03","2025-05-01","2025-05-29","2025-06-26","2025-07-24","2025-08-21","2025-09-18","2025-10-16","2025-11-13","2025-12-11","2026-01-08","2026-02-05","2026-03-05"],
+        "Klokočina-Mlynárce-Kynek": ["2025-04-17","2025-05-15","2025-05-12","2025-06-10","2025-07-07","2025-08-04","2025-09-02","2025-10-30","2025-11-27","2025-12-26","2026-01-22","2026-02-19","2026-03-19"],
+        "Dolný Čermáň-Šúdol": ["2025-04-10","2025-04-25","2025-05-09","2025-05-22","2025-06-05","2025-06-19","2025-07-03","2025-07-17","2025-07-31","2025-08-14","2025-08-28","2025-09-11","2025-09-25","2025-10-09","2025-10-23","2025-11-06","2025-11-20","2025-12-04","2025-12-18","2026-01-01","2026-01-15","2026-01-29","2026-02-12","2026-02-26","2026-03-12","2026-03-26"],
+        "Horné Krškany-Horný Čermáň": ["2025-04-26","2025-05-23","2025-06-20","2025-07-18","2025-08-15","2025-09-12","2025-10-10","2025-11-07","2025-12-05","2026-01-03","2026-01-30","2026-02-27","2026-03-27"],
+        "Dolné Krškany": ["2025-04-04","2025-05-02","2025-05-30","2025-06-27","2025-07-25","2025-08-22","2025-09-19","2025-10-17","2025-11-14","2025-12-12","2026-01-09","2026-02-06","2026-03-06"],
+        "Párovské Háje": ["2025-04-18","2025-05-16","2025-06-13","2025-07-11","2025-08-08","2025-09-05","2025-10-03","2025-10-31","2025-11-28","2025-12-27","2026-01-23","2026-02-20","2026-03-20"]
+    },
+    paper: {
+        "Kalvária-Staré mesto": ["2025-04-07","2025-05-05","2025-06-02","2025-06-30","2025-07-28","2025-08-25","2025-09-22","2025-10-20","2025-11-17","2025-12-15","2026-01-12","2026-02-09","2026-03-09"],
+        "Janíkovce": ["2025-04-14","2025-05-12","2025-06-09","2025-07-07","2025-08-04","2025-09-01","2025-09-29","2025-10-27","2025-11-24","2025-12-22","2026-01-19","2026-02-16","2026-03-16"],
+        "Chrenová": ["2025-04-23","2025-05-20","2025-06-17","2025-07-15","2025-08-12","2025-09-09","2025-10-07","2025-11-04","2025-12-02","2025-12-30","2026-01-27","2026-02-24","2026-03-24"],
+        "Dražovce-Prameň": ["2025-04-01","2025-04-29","2025-05-27","2025-06-24","2025-07-22","2025-08-19","2025-09-16","2025-10-14","2025-11-11","2025-12-09","2026-01-06","2026-02-03","2026-03-03"],
+        "Zobor 1": ["2025-04-09","2025-05-07","2025-06-04","2025-07-02","2025-07-30","2025-08-27","2025-09-24","2025-10-22","2025-11-19","2025-12-17","2026-01-14","2026-02-11","2026-03-11"],
+        "Zobor 2": ["2025-04-16","2025-05-14","2025-06-11","2025-07-09","2025-08-06","2025-09-03","2025-10-01","2025-10-29","2025-11-26","2025-12-24","2026-01-21","2026-02-18","2026-03-18"],
+        "Zobor 3": ["2025-04-10","2025-05-08","2025-06-05","2025-07-03","2025-07-31","2025-08-28","2025-09-25","2025-10-23","2025-11-20","2025-12-18","2026-01-15","2026-02-12","2026-03-12"],
+        "Zobor 4": ["2025-04-17","2025-05-15","2025-06-12","2025-07-10","2025-08-07","2025-09-04","2025-10-02","2025-10-30","2025-11-27","2025-12-26","2026-01-22","2026-02-19","2026-03-19"],
+        "Klokočina-Mlynárce-Kynek": ["2025-04-03","2025-05-01","2025-05-29","2025-06-26","2025-07-24","2025-08-21","2025-09-18","2025-10-16","2025-11-13","2025-12-11","2026-01-08","2026-02-05","2026-03-05"],
+        "Dolný Čermáň-Šúdol": ["2025-04-25","2025-05-22","2025-06-19","2025-07-17","2025-08-14","2025-08-28","2025-09-25","2025-10-23","2025-11-20","2025-12-18","2026-01-15","2026-01-29","2026-02-26","2026-03-26"],
+        "Horné Krškany-Horný Čermáň": ["2025-04-11","2025-05-09","2025-06-06","2025-07-04","2025-08-01","2025-08-29","2025-09-26","2025-10-24","2025-11-21","2025-12-19","2026-01-16","2026-02-13","2026-03-13"],
+        "Dolné Krškany": ["2025-04-18","2025-05-16","2025-06-13","2025-07-11","2025-08-08","2025-09-05","2025-10-03","2025-10-31","2025-11-28","2025-12-27","2026-01-23","2026-02-20","2026-03-20"],
+        "Párovské Háje": ["2025-04-04","2025-05-02","2025-05-30","2025-06-27","2025-07-25","2025-08-22","2025-09-19","2025-10-17","2025-11-14","2025-12-12","2026-01-09","2026-02-06","2026-03-06"]
+    },
+    bio: {
+        "Kalvária-Staré mesto": ["2025-04-07","2025-04-22","2025-05-05","2025-05-19","2025-06-02","2025-06-16","2025-06-30","2025-07-14","2025-07-28","2025-08-11","2025-08-25","2025-09-08","2025-09-22","2025-10-06","2025-10-20","2025-11-03","2025-11-17","2025-12-01","2025-12-15","2025-12-29","2026-01-12","2026-01-26","2026-02-09","2026-02-23","2026-03-09","2026-03-23"],
+        "Janíkovce": ["2025-04-14","2025-04-28","2025-05-12","2025-05-26","2025-06-09","2025-06-23","2025-07-07","2025-07-21","2025-08-04","2025-08-18","2025-09-01","2025-09-15","2025-09-29","2025-10-13","2025-10-27","2025-11-10","2025-11-24","2025-12-08","2025-12-22","2026-01-05","2026-01-19","2026-02-02","2026-02-16","2026-03-02","2026-03-16","2026-03-30"],
+        "Chrenová": ["2025-04-08","2025-04-23","2025-05-06","2025-05-20","2025-06-03","2025-06-17","2025-07-01","2025-07-15","2025-07-29","2025-08-12","2025-08-26","2025-09-09","2025-09-23","2025-10-07","2025-10-21","2025-11-04","2025-11-18","2025-12-02","2025-12-16","2025-12-30","2026-01-13","2026-01-27","2026-02-10","2026-02-24","2026-03-10","2026-03-24"],
+        "Dražovce-Prameň": ["2025-04-01","2025-04-15","2025-04-29","2025-05-13","2025-05-27","2025-06-10","2025-06-24","2025-07-08","2025-07-22","2025-08-05","2025-08-19","2025-09-02","2025-09-16","2025-09-30","2025-10-14","2025-10-28","2025-11-11","2025-11-25","2025-12-09","2025-12-23","2026-01-06","2026-01-20","2026-02-03","2026-02-17","2026-03-03","2026-03-17"],
+        "Zobor 1": ["2025-04-09","2025-04-24","2025-05-07","2025-05-21","2025-06-04","2025-06-18","2025-07-02","2025-07-16","2025-07-30","2025-08-13","2025-08-27","2025-09-10","2025-09-24","2025-10-08","2025-10-22","2025-11-05","2025-11-19","2025-12-03","2025-12-17","2025-12-31","2026-01-14","2026-01-28","2026-02-11","2026-02-25","2026-03-11","2026-03-25"],
+        "Zobor 2": ["2025-04-02","2025-04-16","2025-04-30","2025-05-14","2025-05-28","2025-06-11","2025-06-25","2025-07-09","2025-07-23","2025-08-06","2025-08-20","2025-09-03","2025-09-17","2025-10-01","2025-10-15","2025-10-29","2025-11-12","2025-11-26","2025-12-10","2025-12-24","2026-01-07","2026-01-21","2026-02-04","2026-02-18","2026-03-04","2026-03-18"],
+        "Zobor 3": ["2025-04-09","2025-04-24","2025-05-07","2025-05-21","2025-06-04","2025-06-18","2025-07-02","2025-07-16","2025-07-30","2025-08-13","2025-08-27","2025-09-10","2025-09-24","2025-10-08","2025-10-22","2025-11-05","2025-11-19","2025-12-03","2025-12-17","2025-12-31","2026-01-14","2026-01-28","2026-02-11","2026-02-25","2026-03-11","2026-03-25"],
+        "Zobor 4": ["2025-04-02","2025-04-16","2025-04-30","2025-05-14","2025-05-28","2025-06-11","2025-06-25","2025-07-09","2025-07-23","2025-08-06","2025-08-20","2025-09-03","2025-09-17","2025-10-01","2025-10-15","2025-10-29","2025-11-12","2025-11-26","2025-12-10","2025-12-24","2026-01-07","2026-01-21","2026-02-04","2026-02-18","2026-03-04","2026-03-18"],
+        "Klokočina-Mlynárce-Kynek": ["2025-04-03","2025-04-17","2025-05-01","2025-05-15","2025-05-29","2025-06-12","2025-06-26","2025-07-10","2025-07-24","2025-08-07","2025-08-21","2025-09-04","2025-09-18","2025-10-02","2025-10-16","2025-10-30","2025-11-13","2025-11-27","2025-12-11","2025-12-25","2026-01-08","2026-01-22","2026-02-05","2026-02-19","2026-03-05","2026-03-19"],
+        "Dolný Čermáň-Šúdol": ["2025-04-10","2025-04-25","2025-05-08","2025-05-22","2025-06-05","2025-06-19","2025-07-03","2025-07-17","2025-07-31","2025-08-14","2025-08-28","2025-09-11","2025-09-25","2025-10-09","2025-10-23","2025-11-06","2025-11-20","2025-12-04","2025-12-18","2026-01-01","2026-01-15","2026-01-29","2026-02-12","2026-02-26","2026-03-12","2026-03-26"],
+        "Horné Krškany-Horný Čermáň": ["2025-04-11","2025-04-26","2025-05-09","2025-05-23","2025-06-06","2025-06-20","2025-07-04","2025-07-18","2025-08-01","2025-08-15","2025-08-29","2025-09-12","2025-09-26","2025-10-10","2025-10-24","2025-11-07","2025-11-21","2025-12-05","2025-12-19","2026-01-03","2026-01-16","2026-01-30","2026-02-13","2026-02-27","2026-03-13"],
+        "Dolné Krškany": ["2025-04-04","2025-04-18","2025-05-02","2025-05-16","2025-05-30","2025-06-13","2025-06-27","2025-07-11","2025-07-25","2025-08-08","2025-08-22","2025-09-05","2025-09-19","2025-10-03","2025-10-17","2025-10-31","2025-11-14","2025-11-28","2025-12-12","2025-12-26","2026-01-09","2026-01-23","2026-02-06","2026-02-20","2026-03-06","2026-03-20"],
+        "Párovské Háje": ["2025-04-04","2025-04-18","2025-05-02","2025-05-16","2025-05-30","2025-06-13","2025-06-27","2025-07-11","2025-07-25","2025-08-08","2025-08-22","2025-09-05","2025-09-19","2025-10-03","2025-10-17","2025-10-31","2025-11-14","2025-11-28","2025-12-12","2025-12-26","2026-01-09","2026-01-23","2026-02-06","2026-02-20","2026-03-06","2026-03-20"]
+    }
+};
+const streets = {
+    "Zobor 1": ["Broskyňová","Dobšinského","Dolnohorská","Dražovská","Hospodárska","Hraničná","Janského","Jazerná","Kláštorská","Komenského","Muskátová","Nécseyho","Oravská","Orechová","Podhájská","Rekreačná","Rovná","Ružová","Skautská","Slávičie chodníky","Sv. Beňadika","Tŕnistá","Turistická","Urbancova","Vinohradnícka","Viničná"],
+    "Zobor 2": ["Bartókova","Drozdí chodník","Hornozoborská","Chmelova dolina","Jelenecká","Kamenná","Klinčeková","Kodályova","Krivánska","Kyjevská","Martinská dolina","Metodova","Moskovská","Narcisová","Orgovánová","Pánska dolina","Radová","Rosinského","Tatarkova","Tolstého","Vansovej","Žibrická"],
+    "Zobor 3": ["Bažantia","Brestová","Burgundská","Gaštanová","Havrania","Chotárska","Jahodová","Jaseňová","Malá kamenná","Morušová","Nad Baňou","Platanová","Pod Zlatým brehom","Podhorská","Ríbezľová","Ružová (garážová časť)","Sirôtková","Sojčia","Studená","Svätoplukova","Svätourbanská","Tabaková","Veltlínska","Višňová","Veterinárska","Záhradkárska","Bajzova","Podjavorínskej","Telgártska","Hradná","Královská cesta","Malá","Námestie Jána Pavla II.","Samova","Východná"],
+    "Zobor 4": ["Astrová","Bojnická","Buková","Černicová","Dubová","Fialková","Gladiolová","Hlohová","Hornohorská","Hroznová","Jastrabia","Kláštorská (časť slepej ulice)","Kľučovského","Ľaliová","Levanduľová","Malá podhájska","Malá Strmá","Malinová","Margarétková","Nevädzova","Orlia","Oskorušová","Pivonková","Pod lesom","Pod Lupkou","Poniklecová","Poľovnícka","Pri jazierku","Ratkošova","Silvánska","Snežienková","Sokolia","Strmá","Šafránová","Tichá","Úzka","Vendelínska","Vrania","Vyhliadková","Vysoká","Zvončeková"]
+};
+
+let currentDistrict = localStorage.getItem('district') || '';
+
+window.onload = function() {
+    if (currentDistrict) {
+        document.getElementById('district').value = currentDistrict;
+        if (currentDistrict.startsWith('Zobor')) {
+            showStreets();
+        }
+        showSchedule();
+    }
+};
+
+function selectDistrict() {
+    const select = document.getElementById('district');
+    currentDistrict = select.value;
+    localStorage.setItem('district', currentDistrict);
+    
+    if (!currentDistrict) {
+        document.getElementById('schedule').innerHTML = '';
+        document.getElementById('streetContainer').classList.remove('show');
+        return;
+    }
+    
+    if (currentDistrict.startsWith('Zobor')) {
+        showStreets();
+    } else {
+        document.getElementById('streetContainer').classList.remove('show');
+        showSchedule();
+    }
+}
+
+function showStreets() {
+    const container = document.getElementById('streetContainer');
+    const select = document.getElementById('street');
+    select.innerHTML = '<option value="">-- Vyberte ulicu --</option>';
+    if (streets[currentDistrict]) {
+        streets[currentDistrict].forEach(street => {
+            const option = document.createElement('option');
+            option.value = street;
+            option.textContent = street;
+            select.appendChild(option);
+        });
+    }
+    container.classList.add('show');
+}
+
+function selectStreet() {
+    showSchedule();
+}
+
+function showSchedule() {
+    if (!currentDistrict) return;
+    const container = document.getElementById('schedule');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const collections = [];
+    
+    ['plastic', 'paper', 'bio'].forEach(type => {
+        if (!schedule[type][currentDistrict]) return;
+        schedule[type][currentDistrict].forEach(dateStr => {
+            const date = new Date(dateStr);
+            if (date >= today) {
+                collections.push({
+                    date: date,
+                    type: type,
+                    emoji: type === 'plastic' ? '♻️' : type === 'paper' ? '📄' : '🌿',
+                    name: type === 'plastic' ? 'Plast' : type === 'paper' ? 'Papier' : 'BIO odpad'
+                });
+            }
+        });
+    });
+    
+    collections.sort((a, b) => a.date - b.date);
+    const upcoming = collections.slice(0, 15);
+    
+    if (upcoming.length === 0) {
+        container.innerHTML = '<div class="card empty">Žiadne nadchádzajúce zvozy</div>';
+        return;
+    }
+    
+    let html = '<div class="card"><h2>Nadchádzajúce zvozy</h2>';
+    upcoming.forEach(item => {
+        const days = Math.floor((item.date - today) / (1000*60*60*24));
+        const className = days === 0 ? 'today' : days <= 2 ? 'soon' : '';
+        html += `<div class="schedule-item ${className}">`;
+        html += `<div class="waste-type">${item.emoji} ${item.name}</div>`;
+        html += `<div class="date-info">${formatDate(item.date)}</div>`;
+        if (days === 0) {
+            html += '<span class="badge urgent">DNES!</span>';
+        } else if (days === 1) {
+            html += '<span class="badge urgent">Zajtra</span>';
+        } else if (days <= 7) {
+            html += `<span class="badge">O ${days} ${days <= 4 ? 'dni' : 'dní'}</span>`;
+        }
+        html += '</div>';
+    });
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+function formatDate(date) {
+    const days = ['nedeľa', 'pondelok', 'utorok', 'streda', 'štvrtok', 'piatok', 'sobota'];
+    return `${days[date.getDay()]}, ${date.getDate()}.${date.getMonth()+1}.${date.getFullYear()}`;
+}
+    </script>
+</body>
+</html>
